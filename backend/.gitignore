@@ -5,6 +5,8 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/framework/prometheus_metrics.sqlite*
+/storage/framework/testing/*.sqlite*
 /vendor
 .env
 .env.backup
