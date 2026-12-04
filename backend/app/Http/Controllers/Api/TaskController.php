@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Task;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class TaskController extends Controller
 {
@@ -26,18 +28,36 @@ class TaskController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'status' => ['nullable', 'in:pending,completed'],
-            'due_date' => ['nullable', 'date'],
-        ]);
+        try {
+            $validated = $request->validate([
+                'title' => ['required', 'string', 'max:255'],
+                'description' => ['nullable', 'string'],
+                'status' => ['nullable', 'in:pending,completed'],
+                'due_date' => ['nullable', 'date'],
+            ]);
+        } catch (ValidationException $e) {
+            Log::warning('Task creation validation failed', [
+                'actor_type' => 'authenticated_user',
+                'action' => 'task_create_validation',
+                'reason' => 'validation_failed',
+                'failed_fields' => array_keys($e->errors()),
+            ]);
+
+            throw $e;
+        }
 
         $task = Task::create([
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'status' => $validated['status'] ?? 'pending',
             'due_date' => $validated['due_date'] ?? null,
+        ]);
+
+        Log::info('Task created successfully', [
+            'actor_type' => 'authenticated_user',
+            'action' => 'task_create',
+            'reason' => 'task_created_successfully',
+            'task_id' => $task->id,
         ]);
 
         return response()->json([
