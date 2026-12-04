@@ -12,10 +12,10 @@
         <p style="margin-bottom: 0.75rem;">
           Apakah Anda yakin ingin menghapus task berikut?
         </p>
-        <div style="background: #f1f5f9; padding: 0.75rem 1rem; border-radius: 8px; font-weight: 600; color: #0f172a;">
+        <div class="confirm-target-box">
           "{{ task?.title }}"
         </div>
-        <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.75rem;">
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.75rem;">
           Tindakan ini tidak dapat dibatalkan.
         </p>
       </div>

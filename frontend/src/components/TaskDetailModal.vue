@@ -19,7 +19,7 @@
 
         <div v-else-if="taskDetail">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-            <h4 style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">
+            <h4 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">
               {{ taskDetail.title }}
             </h4>
             <span
@@ -32,20 +32,18 @@
 
           <div class="form-group">
             <span class="form-label">Deskripsi:</span>
-            <div
-              style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem; min-height: 70px; white-space: pre-line; font-size: 0.9rem;"
-            >
+            <div class="detail-desc-box">
               {{ taskDetail.description || 'Tidak ada deskripsi.' }}
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; font-size: 0.85rem; color: #64748b;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted);">
             <div>
-              <strong style="display: block; color: #0f172a;">Jatuh Tempo:</strong>
+              <strong style="display: block; color: var(--text-main);">Jatuh Tempo:</strong>
               <span>{{ formatDate(taskDetail.due_date) }}</span>
             </div>
             <div>
-              <strong style="display: block; color: #0f172a;">Dibuat Pada:</strong>
+              <strong style="display: block; color: var(--text-main);">Dibuat Pada:</strong>
               <span>{{ formatDateTime(taskDetail.created_at) }}</span>
             </div>
           </div>

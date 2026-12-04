@@ -27,11 +27,18 @@
       />
 
       <!-- View 2: Authenticated (Task Management Dashboard) -->
-      <div v-else class="card">
+      <template v-else>
+        <!-- Pomodoro Focus Timer -->
+        <PomodoroTimer
+          :tasks="tasks"
+          @notify="showToast"
+        />
+
+        <div class="card">
         <div class="card-header">
           <div>
             <h2 style="font-size: 1.25rem; font-weight: 700;">Daftar Task</h2>
-            <p style="font-size: 0.825rem; color: #64748b;">
+            <p style="font-size: 0.825rem; color: var(--text-muted);">
               Kelola tugas dan lacak status pengerjaan secara terorganisir
             </p>
           </div>
@@ -135,7 +142,8 @@
           </div>
         </div>
       </div>
-    </main>
+    </template>
+  </main>
 
     <!-- Create / Edit Modal -->
     <TaskModal
@@ -173,6 +181,7 @@
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
 import Navbar from './components/Navbar.vue';
 import LoginCard from './components/LoginCard.vue';
+import PomodoroTimer from './components/PomodoroTimer.vue';
 import TaskModal from './components/TaskModal.vue';
 import TaskDetailModal from './components/TaskDetailModal.vue';
 import ConfirmModal from './components/ConfirmModal.vue';
