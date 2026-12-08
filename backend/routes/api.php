@@ -40,5 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/tasks', [TaskController::class, 'store']);
     Route::get('/tasks/{id}', [TaskController::class, 'show']);
     Route::put('/tasks/{id}', [TaskController::class, 'update']);
+    Route::patch('/tasks/{id}/pin', [TaskController::class, 'pin']);
     Route::delete('/tasks/{id}', [TaskController::class, 'destroy']);
 });

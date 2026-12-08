@@ -14,12 +14,14 @@ class Task extends Model
         'description',
         'status',
         'due_date',
+        'is_pinned',
     ];
 
     protected function casts(): array
     {
         return [
             'due_date' => 'date:Y-m-d',
+            'is_pinned' => 'boolean',
         ];
     }
 }
