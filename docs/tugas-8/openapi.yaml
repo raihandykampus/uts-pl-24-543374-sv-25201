@@ -1,0 +1,348 @@
+openapi: 3.0.3
+info:
+  title: UTS Task Tracker API — Tugas 8 (Pin Task)
+  version: 1.1.0
+  description: >
+    Spesifikasi OpenAPI untuk fitur Pin Task pada UTS Task Tracker.
+    Endpoint task dilindungi middleware `auth:sanctum` (Bearer Token) sesuai `backend/routes/api.php`.
+
+servers:
+  - url: http://localhost:8000/api
+    description: Local Backend Server (FrankenPHP)
+  - url: http://localhost/api
+    description: Local Reverse Proxy (Nginx Frontend)
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+
+  schemas:
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - is_pinned
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Selesaikan Tugas 8
+        description:
+          type: string
+          nullable: true
+          example: Membuat REST API dan Docker
+        status:
+          type: string
+          enum: [pending, completed]
+          example: pending
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-10"
+        is_pinned:
+          type: boolean
+          description: Kolom baru Tugas 8 (default false)
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-07T08:00:00.000000Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-12-07T09:00:00.000000Z"
+
+    TaskListResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          description: >
+            Format respons `TaskController::index()` saat ini (`{"data": [...]}`).
+            Pada Tugas 8 urutannya diubah menjadi `is_pinned DESC`, lalu `created_at DESC`.
+          items:
+            $ref: "#/components/schemas/Task"
+
+    UpdateTaskRequest:
+      type: object
+      description: >
+        Field sesuai validasi aktual `TaskController::update()` (`sometimes|required` untuk `title` dan `status`,
+        `nullable` untuk `description` dan `due_date`). Semua field bersifat opsional untuk pembaruan parsial,
+        tetapi `title` dan `status` wajib bernilai non-kosong apabila disertakan.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          nullable: false
+          example: Judul Diperbarui
+        description:
+          type: string
+          nullable: true
+          example: Deskripsi diperbarui
+        status:
+          type: string
+          enum: [pending, completed]
+          nullable: false
+          description: >
+            Perilaku baru Tugas 8: apabila status diperbarui menjadi `completed`,
+            sistem otomatis mengatur `is_pinned` menjadi `false`.
+          example: completed
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-10"
+
+    UpdateTaskSuccessResponse:
+      type: object
+      required:
+        - message
+        - data
+      properties:
+        message:
+          type: string
+          description: Pesan sukses aktual pada `TaskController::update()`.
+          example: Task updated successfully
+        data:
+          $ref: "#/components/schemas/Task"
+
+    PinTaskRequest:
+      type: object
+      required:
+        - is_pinned
+      properties:
+        is_pinned:
+          type: boolean
+          description: "true untuk menyematkan task, false untuk melepas sematan"
+          example: true
+
+    PinTaskSuccessResponse:
+      type: object
+      required:
+        - message
+        - data
+      properties:
+        message:
+          type: string
+          description: Kontrak respons baru yang harus dikembalikan `TaskController::pin()`.
+          example: Task pin status updated successfully
+        data:
+          $ref: "#/components/schemas/Task"
+
+    UnauthenticatedError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Pesan aktual Laravel Sanctum saat token tidak tersedia atau tidak valid.
+          example: Unauthenticated.
+
+    NotFoundError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Pesan `Task not found` (sesuai pola `show`, `update`, `destroy` pada `TaskController` saat ini dan kontrak yang wajib dipenuhi endpoint `pin` baru).
+          example: Task not found
+
+    ValidationError:
+      type: object
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+          example: Maksimal 3 task dapat disematkan secara bersamaan.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            is_pinned:
+              - Maksimal 3 task dapat disematkan secara bersamaan.
+
+paths:
+  /tasks:
+    get:
+      summary: Ambil daftar seluruh task (perubahan urutan Tugas 8)
+      description: >
+        Mengembalikan seluruh task dengan struktur `{"data": [...]}` sesuai `TaskController::index()` saat ini.
+        Perubahan Tugas 8: pengurutan berubah dari `created_at DESC` menjadi `is_pinned DESC, created_at DESC`,
+        serta setiap item menyertakan field boolean `is_pinned`.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Daftar task berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskListResponse"
+        "401":
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthenticatedError"
+              example:
+                message: Unauthenticated.
+
+  /tasks/{id}:
+    put:
+      summary: Perbarui task (dengan aturan auto-unpin Tugas 8 saat completed)
+      description: >
+        Mempertahankan kontrak validasi dan format respons `TaskController::update()` yang sudah ada
+        (`title`, `description`, `status`, `due_date`, respons sukses `Task updated successfully`, dan `404 Task not found`).
+        Perubahan Tugas 8: apabila `status` diubah menjadi `completed`, `is_pinned` otomatis diubah menjadi `false`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+      responses:
+        "200":
+          description: Task berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateTaskSuccessResponse"
+        "401":
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthenticatedError"
+              example:
+                message: Unauthenticated.
+        "404":
+          description: Task tidak ditemukan (perilaku aktual `TaskController::update()`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+              example:
+                message: Task not found
+        "422":
+          description: Validasi input gagal (Laravel `ValidationException`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                message: The selected status is invalid.
+                errors:
+                  status:
+                    - The selected status is invalid.
+
+  /tasks/{id}/pin:
+    patch:
+      summary: Sematkan (pin) atau lepas sematan (unpin) sebuah task (Endpoint Baru)
+      description: >
+        Kontrak endpoint baru yang akan diimplementasikan pada Langkah 3.
+        Mengubah nilai `is_pinned` pada sebuah task. Kuota maksimal 3 task `pending` yang di-pin
+        berlaku secara global. Pin ulang task yang sudah pinned bersifat idempoten (`200`).
+        Task berstatus `completed` tidak dapat di-pin (`422`).
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID task yang akan diubah status pin-nya
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinTaskRequest"
+            examples:
+              pin:
+                summary: Sematkan task
+                value:
+                  is_pinned: true
+              unpin:
+                summary: Lepas sematan task
+                value:
+                  is_pinned: false
+      responses:
+        "200":
+          description: Status pin task berhasil diperbarui (kontrak implementasi baru)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PinTaskSuccessResponse"
+        "401":
+          description: Tidak terautentikasi (middleware `auth:sanctum`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthenticatedError"
+              example:
+                message: Unauthenticated.
+        "404":
+          description: Task tidak ditemukan (kontrak eksplisit yang harus dipenuhi `TaskController::pin()`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+              example:
+                message: Task not found
+        "422":
+          description: Validasi input gagal atau melanggar aturan bisnis Pin Task (kontrak implementasi baru)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                max_pinned_reached:
+                  summary: Kuota maksimal 3 task pending pinned sudah penuh
+                  value:
+                    message: Maksimal 3 task dapat disematkan secara bersamaan.
+                    errors:
+                      is_pinned:
+                        - Maksimal 3 task dapat disematkan secara bersamaan.
+                cannot_pin_completed:
+                  summary: Task berstatus completed tidak dapat di-pin
+                  value:
+                    message: Task yang sudah selesai tidak dapat disematkan.
+                    errors:
+                      is_pinned:
+                        - Task yang sudah selesai tidak dapat disematkan.
+                invalid_boolean:
+                  summary: Field is_pinned bukan boolean
+                  value:
+                    message: The is pinned field must be true or false.
+                    errors:
+                      is_pinned:
+                        - The is pinned field must be true or false.
