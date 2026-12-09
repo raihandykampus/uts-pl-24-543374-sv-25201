@@ -85,11 +85,22 @@
               v-for="task in tasks"
               :key="task.id"
               class="task-item"
-              :class="{ 'is-completed': task.status === 'completed' }"
+              :class="{
+                'is-completed': task.status === 'completed',
+                'is-pinned': task.is_pinned,
+              }"
             >
               <div class="task-main">
                 <div class="task-header-row">
                   <h3 class="task-title">{{ task.title }}</h3>
+
+                  <span
+                    v-if="task.is_pinned"
+                    class="badge badge-pinned"
+                    title="Task ini disematkan di bagian atas daftar"
+                  >
+                    📌 Disematkan
+                  </span>
 
                   <button
                     class="badge"
@@ -116,6 +127,18 @@
               </div>
 
               <div class="task-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :class="task.is_pinned ? 'btn-pinned-active' : 'btn-secondary'"
+                  :disabled="pinningTaskId === task.id"
+                  :aria-pressed="task.is_pinned ? 'true' : 'false'"
+                  :title="task.is_pinned ? 'Lepas sematan task' : 'Sematkan task ke bagian atas daftar'"
+                  @click="handleTogglePin(task)"
+                >
+                  <span v-if="pinningTaskId === task.id">Memproses...</span>
+                  <span v-else>{{ task.is_pinned ? '📌 Unpin' : '📌 Pin' }}</span>
+                </button>
                 <button
                   class="btn btn-secondary btn-sm"
                   @click="openDetailModal(task.id)"
@@ -197,6 +220,7 @@ const isLoggingOut = ref(false);
 const tasks = ref([]);
 const loading = ref(false);
 const error = ref('');
+const pinningTaskId = ref(null);
 
 // Modal States
 const modalMode = ref(null); // 'create' | 'edit' | 'detail' | null
@@ -301,8 +325,10 @@ async function handleLogout() {
 }
 
 // Tasks Actions
-async function fetchTasks() {
-  loading.value = true;
+async function fetchTasks({ silent = false } = {}) {
+  if (!silent) {
+    loading.value = true;
+  }
   error.value = '';
 
   try {
@@ -311,7 +337,9 @@ async function fetchTasks() {
   } catch (err) {
     error.value = err.response?.data?.message || err.message || 'Gagal memuat task.';
   } finally {
-    loading.value = false;
+    if (!silent) {
+      loading.value = false;
+    }
   }
 }
 
@@ -370,10 +398,37 @@ async function handleToggleStatus(task) {
   const newStatus = task.status === 'completed' ? 'pending' : 'completed';
   try {
     await api.updateTask(task.id, { status: newStatus });
-    task.status = newStatus;
+    await fetchTasks({ silent: true });
     showToast(`Status task #${task.id} diubah ke ${newStatus}.`);
   } catch (err) {
-    showToast('Gagal mengubah status task.', 'error');
+    showToast(err.response?.data?.message || 'Gagal mengubah status task.', 'error');
+  }
+}
+
+// Pin / Unpin Toggle
+async function handleTogglePin(task) {
+  if (pinningTaskId.value === task.id) return;
+
+  const targetPinned = !task.is_pinned;
+  pinningTaskId.value = task.id;
+
+  try {
+    await api.pinTask(task.id, targetPinned);
+    await fetchTasks({ silent: true });
+    showToast(
+      targetPinned
+        ? `Task #${task.id} berhasil disematkan.`
+        : `Sematan task #${task.id} dilepas.`
+    );
+  } catch (err) {
+    const apiErrors = err.response?.data?.errors;
+    const validationMsg = apiErrors ? Object.values(apiErrors).flat()[0] : null;
+    showToast(
+      validationMsg || err.response?.data?.message || 'Gagal memperbarui status pin task.',
+      'error'
+    );
+  } finally {
+    pinningTaskId.value = null;
   }
 }
 

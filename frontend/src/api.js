@@ -84,6 +84,11 @@ export const api = {
     return response.data;
   },
 
+  async pinTask(id, isPinned) {
+    const response = await apiClient.patch(`/tasks/${id}/pin`, { is_pinned: isPinned });
+    return response.data;
+  },
+
   async deleteTask(id) {
     const response = await apiClient.delete(`/tasks/${id}`);
     return response.data;
