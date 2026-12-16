@@ -1,11 +1,14 @@
 # Root and OS files
 .DS_Store
 Thumbs.db
-.env
-.env.backup
-.env.production
-.env.local
 
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
 # IDE and Editor files
 .idea/
@@ -17,9 +20,6 @@ Thumbs.db
 
 # Backend (Laravel)
 backend/vendor/
-backend/.env
-backend/.env.backup
-backend/.env.production
 backend/.phpunit.cache/
 backend/.phpunit.result.cache
 backend/storage/*.key

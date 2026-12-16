@@ -1,0 +1,87 @@
+name: Trivy Vulnerability Scan
+
+on:
+  push:
+  schedule:
+    # Weekly scheduled scan every Monday at 02:00 UTC (09:00 WIB).
+    # Note: GitHub Actions only runs scheduled workflows from the repository's default branch.
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  scan-images:
+    name: Build and Scan Docker Images (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build Backend Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          load: true
+          push: false
+          tags: task-tracker-backend:trivy-scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Frontend Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          build-args: |
+            VITE_API_URL=/api
+          load: true
+          push: false
+          tags: task-tracker-frontend:trivy-scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan Backend image with Trivy
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: image
+          image-ref: task-tracker-backend:trivy-scan
+          format: table
+          output: trivy-backend-report.txt
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Scan Frontend image with Trivy
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: image
+          image-ref: task-tracker-frontend:trivy-scan
+          format: table
+          output: trivy-frontend-report.txt
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Print Trivy scan reports
+        if: always()
+        run: |
+          echo "=== BACKEND TRIVY REPORT ==="
+          cat trivy-backend-report.txt
+          echo "=== FRONTEND TRIVY REPORT ==="
+          cat trivy-frontend-report.txt
+
+      - name: Upload Trivy scan reports as artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-vulnerability-reports
+          path: |
+            trivy-backend-report.txt
+            trivy-frontend-report.txt
+          if-no-files-found: warn
+          retention-days: 14

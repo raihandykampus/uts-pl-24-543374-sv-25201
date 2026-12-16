@@ -1,18 +1,43 @@
+# Version control & editor/OS artifacts
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment & local secrets
 .env
 .env.*
 !.env.example
+
+# Dependencies installed inside container
 vendor/
 node_modules/
-.git/
-.gitignore
-.editorconfig
+
+# Testing & PHPUnit artifacts
+tests/
+phpunit.xml
+phpunit.xml.*
 .phpunit.cache/
 .phpunit.result.cache
+coverage/
+
+# Logs, runtime caches, and SQLite / metrics databases
+*.log
+bootstrap/cache/*.php
 storage/logs/*.log
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/testing/*
 storage/framework/views/*
-database/*.sqlite
-database/*.sqlite-journal
-tests/
+storage/framework/prometheus_metrics.sqlite*
+database/*.sqlite*
+
+# Local keys and certificates
+storage/*.key
+*.key
+*.pem
+*.crt

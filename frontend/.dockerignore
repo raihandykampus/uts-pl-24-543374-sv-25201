@@ -1,12 +1,39 @@
+# Version control and editor/OS artifacts
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.sw?
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build outputs
 node_modules/
 dist/
 dist-ssr/
-.git/
-.gitignore
-.vscode/
+
+# Testing and coverage
+tests/
+__tests__/
+*.test.*
+*.spec.*
+coverage/
+
+# Cache and logs
+.vite/
+.eslintcache
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-.env.local
-.env.*.local
+
+# Docker local overrides
+docker-compose.override.yml
